@@ -17,7 +17,7 @@ COPY . .
 # otherwise every asset request 404s. Passing --base on the CLI overrides the
 # value in vite.config.js without editing the repo.
 ARG BASE_PATH=/
-RUN npm run build -- --base="${BASE_PATH}" \
+RUN npx vite build --base="${BASE_PATH}" \
     && test -f dist/index.html \
     && echo "built: base=${BASE_PATH}"
 

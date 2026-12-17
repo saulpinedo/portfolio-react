@@ -1,24 +1,24 @@
-import React from 'react'
-import Navbar from './components/Navbar.jsx'
-import Hero from './components/Hero.jsx'
-import About from './components/About.jsx'
-import Skills from './components/Skills.jsx'
-import Projects from './components/Projects.jsx'
-import Contact from './components/Contact.jsx'
-import Footer from './components/Footer.jsx'
+import React from "react";
+import Navbar from "./components/Navbar.jsx";
+import Hero from "./components/Hero.jsx";
+import AboutSkills from "./components/About.jsx";
+import Projects from "./components/Projects.jsx";
+import Contact from "./components/Contact.jsx";
+import Footer from "./components/Footer.jsx";
 
 export default function App() {
   return (
-    <div className="bg-neutral min-h-screen text-gray-900 font-sans">
+    <div className="min-h-screen font-sans text-ink bg-ink">
       <Navbar />
-      <main className="max-w-6xl mx-auto px-6">
+      <main>
         <Hero />
-        <About />
-        <Skills />
-        <Projects />
+        <div className="constellation-bg">
+          <AboutSkills />
+          <Projects />
+        </div>
         <Contact />
       </main>
       <Footer />
     </div>
-  )
+  );
 }

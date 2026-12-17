@@ -4,20 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: "#1a2a3a",   // Azul marino
-        accent: "#006d66",    // Verde petróleo
-        neutral: "#f5f5f5",   // Plomo claro
+        ink: "#291C3A",
+        plum: "#331C52",
+        electric: "#8121D0",
+        lavender: "#DCCFED",
+        ice: "#E1EBED",
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'Avenir', 'Helvetica', 'Arial', 'sans-serif']
+        display: ['"Plus Jakarta Sans"', "Inter", "system-ui", "sans-serif"],
+        sans: ["Inter", "system-ui", "Avenir", "Helvetica", "Arial", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        soft: "0 8px 30px rgba(0,0,0,0.08)"
+        card: "0 12px 32px -8px rgba(41, 28, 58, 0.12)",
+        glow: "0 20px 60px -15px rgba(129, 33, 208, 0.45)",
       },
-      borderRadius: {
-        "2xl": "1.25rem"
-      }
     },
   },
   plugins: [],
-}
+};
