@@ -1,0 +1,103 @@
+name: Deploy Portfolio
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-portfolio-production
+  cancel-in-progress: false
+
+jobs:
+  build-check:
+    name: Verify Vite build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build production bundle
+        run: |
+          npm run build -- --base=/
+          test -f dist/index.html
+
+  deploy:
+    name: Deploy to VPS
+    needs: build-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${VPS_PORT:-22}" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Update code and recreate container
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" "${VPS_USER}@${VPS_HOST}" 'bash -s' << 'EOF'
+          set -euo pipefail
+
+          APP_DIR="/home/hermes/apps/portfolio-react"
+          cd "$APP_DIR"
+
+          git fetch origin main
+          git pull --ff-only origin main
+
+          if docker info >/dev/null 2>&1; then
+            DOCKER_CMD="docker"
+            COMPOSE_BUILD="env BASE_PATH=/ docker compose build --pull"
+          elif sudo -n docker info >/dev/null 2>&1; then
+            DOCKER_CMD="sudo docker"
+            COMPOSE_BUILD="sudo env BASE_PATH=/ docker compose build --pull"
+          else
+            echo "ERROR: No access to Docker daemon (neither direct nor passwordless sudo)." >&2
+            exit 1
+          fi
+
+          echo "==> Building image ($(git rev-parse --short HEAD))"
+          $COMPOSE_BUILD
+
+          echo "==> Recreating portfolio container"
+          $DOCKER_CMD compose up -d --no-deps
+
+          echo "==> Waiting for healthcheck"
+          healthy=0
+          for _ in $(seq 1 15); do
+            if $DOCKER_CMD compose exec -T portfolio wget -qO- http://127.0.0.1:8080/healthz 2>/dev/null | grep -q ok; then
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$healthy" -ne 1 ]; then
+            echo "ERROR: Container failed /healthz check" >&2
+            $DOCKER_CMD compose logs --tail=30 portfolio >&2
+            exit 1
+          fi
+
+          $DOCKER_CMD compose ps
+          $DOCKER_CMD image prune -f >/dev/null || true
+          echo "==> Deploy completed"
+          EOF

@@ -1,0 +1,29 @@
+services:
+  portfolio:
+    build:
+      context: .
+      args:
+        BASE_PATH: "${BASE_PATH:-/}"
+    image: saulpinedo/portfolio-react:latest
+    container_name: portfolio
+    restart: unless-stopped
+    networks: [edge]
+    # Solo expose: no se publica en el host. El proxy edge (Caddy) entra por 80/443
+    # a través de la red externa 'edge'.
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  edge:
+    external: true
